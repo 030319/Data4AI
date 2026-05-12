@@ -1,0 +1,10 @@
+project_name: return_transform_demo
+
+dataset_path: /workspace/data-juicer/sample_data/returns_data.jsonl
+
+export_path: ./outputs/test_return_transform/test_return_transform.jsonl
+
+process:
+  - return_transform_mapper:
+      returns_key: returns
+      output_key: bin_label

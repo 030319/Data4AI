@@ -1,0 +1,13 @@
+project_name: financial_data_generation
+
+dataset_path: /workspace/data-juicer/sample_data/get_company_prompt_mapper.jsonl
+export_path: ./outputs/get_company_prompt_mapper/get_company_prompt_mapper.jsonl
+
+process:
+  - get_company_prompt_mapper:
+      symbol_key: symbol
+      output_key: company_background
+      model: "qwen2-7b-instruct"
+      api_key: "AR6XKASG9SJVOPXMDLO30W3AAOAS0DXBAWG9CJ3E"
+      base_url: "https://ai.gitee.com/v1"
+      model: "qwen2-7b-instruct"

@@ -1,0 +1,41 @@
+# configs/demo/qwen_local_eval_config.yaml
+# 调试阶段：本地 Qwen2 推理评估（默认使用 FinanceIQ accuracy）
+
+# ✅ 必须有 type 字段，对应 factories.py 中注册的名称
+type: 'qwen2_text_eval'
+
+# ✅ 本地模型路径（ModelScope 下载后的路径，不要用 HuggingFace 格式）
+# 下载命令：
+#   python -c "from modelscope import snapshot_download; snapshot_download('qwen/Qwen2-0.5B-Instruct', cache_dir='./models')"
+model_path: './models/qwen/Qwen2-0___5B-Instruct'
+
+# 推理设备：有 GPU 用 cuda，否则改为 cpu
+device: 'cuda'
+
+# 调试阶段调小，加快速度
+batch_size: 2
+max_length: 512
+max_new_tokens: 32
+
+# 评测指标模式：
+# - financeiq_accuracy: 使用 FinanceIQ 选择题准确率（correct / total）
+# - perplexity: 保留旧的困惑度评估
+metric_mode: 'financeiq_accuracy'
+
+# FinanceIQ 数据路径（按你提供的目录）
+financeiq_data_dir: '/workspace/XuanYuan/FinanceIQ/data'
+
+# few-shot 数量，建议先用 0-shot 跑迭代
+financeiq_num_few_shot: 0
+
+# 是否按你当前 test1.py 风格启用 chain-of-thought 提示
+financeiq_cot: false
+
+# 可选：仅评测特定科目（留空表示 test 目录下全部 csv）
+# financeiq_subjects:
+#   - '注册会计师（CPA）'
+
+# 评估结果输出目录
+output_dir: '/mnt/lhb/outputs/outputs1_new/demo-sandbox/local_eval_results'
+
+# dataset_path 由 sandbox.yaml 的 input 映射自动注入，此处留空

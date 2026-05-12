@@ -1,0 +1,64 @@
+# ============================================================
+# Data-Juicer 验证配置：sentiment_instruction_mapper
+#
+# 使用方法：
+#   python tools/process_data.py \
+#     --config sentiment_instruction_config.yaml
+# ============================================================
+
+project_name: sentiment_instruction_demo
+
+dataset_path: /workspace/data-juicer/data_juicer/input-jsonl/sentiment_instruction_sample.jsonl
+export_path:  /workspace/data-juicer/data_juicer/output-jsonl/sentiment_instruction_output.jsonl
+
+np: 1
+
+# # 外部算子注册（源码集成后可删除）
+# custom_operator_paths:
+#   - ./sentiment_instruction_mapper.py
+
+# ============================================================
+# 处理流程
+# ============================================================
+process:
+
+  # ----------------------------------------------------------
+  # 场景 1：默认配置（tweet/news 自动识别，内置10条 FinGPT 模板）
+  # ----------------------------------------------------------
+  - sentiment_instruction_mapper:
+      instruction_key: instruction      # 原始指令字段
+      output_key: output                # 原始输出/标签字段
+      type_pattern: "tweet|news"        # 类型提取正则
+      fallback_type: "news"             # 正则未命中时的默认类型
+      options_str: "negative/positive"  # 情感选项，/ 分隔
+      options_sep: "/"
+      options_join: ", "
+      neutral_label: "neutral"
+      # seed: 42                        # 取消注释可固定随机种子
+
+# ----------------------------------------------------------
+# 场景 2：固定种子，便于复现
+# ----------------------------------------------------------
+# process:
+#   - sentiment_instruction_mapper:
+#       type_pattern: "tweet|news"
+#       fallback_type: "news"
+#       options_str: "negative/positive"
+#       seed: 2024
+
+# ----------------------------------------------------------
+# 场景 3：自定义模板，只使用单条简洁模板
+# ----------------------------------------------------------
+# process:
+#   - sentiment_instruction_mapper:
+#       type_pattern: "tweet|news|article|post"
+#       fallback_type: "article"
+#       options_str: "bearish/bullish/neutral"
+#       options_sep: "/"
+#       options_join: " | "
+#       sentiment_positive_keywords: ["positive", "bullish", "optimistic"]
+#       sentiment_negative_keywords: ["negative", "bearish", "pessimistic"]
+#       neutral_label: "neutral"
+#       templates:
+#         - "What is the market sentiment of this {type}? Choose from {{bearish/bullish/neutral}}."
+#         - "Classify the financial sentiment in this {type} as {{bearish/bullish/neutral}}."

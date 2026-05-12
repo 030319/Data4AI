@@ -1,0 +1,15 @@
+project_name: get_all_prompts_text_mode
+
+# 数据配置
+dataset_path: /workspace/data-juicer/sample_data/get_all_prompts_new.jsonl
+export_path: ./outputs/get_all_prompts_new/get_all_prompts_new.jsonl
+
+
+process:
+  - get_all_prompts_new_mapper:
+      symbol_key: "symbol"
+      row_text_key: "text"   
+      api_key: "AR6XKASG9SJVOPXMDLO30W3AAOAS0DXBAWG9CJ3E"
+      output_key: "prompt"
+      base_url: "https://ai.gitee.com/v1"
+      model: "qwen2-7b-instruct"

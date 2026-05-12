@@ -1,0 +1,11 @@
+project_name: map_bin_label_demo
+
+dataset_path: /workspace/data-juicer/sample_data/news_data_with_text.jsonl
+
+export_path: ./outputs/test_map_bin_label/test_map_bin_label.jsonl
+
+process:
+  - map_bin_label_mapper:
+      input_key: returns          # 输入收益率字段
+      output_key: prediction_text # 输出预测文本字段
+      use_bin_label: false        # 是否优先用已有 bin_label（默认 false）

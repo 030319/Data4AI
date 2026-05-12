@@ -1,0 +1,10 @@
+project_name: 'news_quality_filter_demo'
+
+dataset_path: '/workspace/data-juicer/sample_data/check_news_quality.jsonl'
+export_path: './outputs/news_quality_filter/news_quality_filter.jsonl'
+
+process:
+  - news_quality_check_filter:
+      text_key: text
+      previous_news_key: previous_news
+      repeat_rate: 0.60

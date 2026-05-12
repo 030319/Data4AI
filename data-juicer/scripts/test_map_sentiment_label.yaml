@@ -1,0 +1,11 @@
+project_name: map_sentiment_demo
+
+dataset_path: /workspace/data-juicer/sample_data/sentiment_data_with_text.jsonl
+
+export_path: ./outputs/test_map_sentiment/test_map_sentiment.jsonl
+
+process:
+  - map_sentiment_label_mapper:
+      input_key: sentiment_label   # 可选，默认为 "sentiment_label"，会自动尝试多个字段
+      output_key: sentiment_text
+      fallback_value: unknown

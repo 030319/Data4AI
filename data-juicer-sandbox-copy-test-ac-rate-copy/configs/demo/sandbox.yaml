@@ -1,0 +1,95 @@
+# Sandbox config — STRONG-CONVERGENCE VERSION with Training Loop
+
+project_name: 'demo-sandbox'
+experiment_name: 'demo-sandbox-run0'
+work_dir: '/mnt/lhb/outputs/outputs1_new/demo-sandbox'
+max_iter_num: 6
+
+# ─────────────────────────────────────────────
+# 1. Probe
+# ─────────────────────────────────────────────
+probe_job_configs:
+  - hook: 'ProbeViaAnalyzerHook'
+    meta_name: 'analysis_ori_data'
+    dj_configs: 'configs/demo/process.yaml'
+    extra_configs:
+
+# ─────────────────────────────────────────────
+# 2. Recipe Refinement
+# ─────────────────────────────────────────────
+refine_recipe_job_configs:
+
+  - hook: 'RefineRecipeViaKSigmaHook'
+    meta_name: 'analysis_ori_data'
+    output: 'refined_recipe_path'
+    dj_configs: 'configs/demo/process.yaml'
+    extra_configs:
+      path_k_sigma_recipe: '/mnt/lhb/outputs/outputs1_new/demo-process-502/k_sigma_new_recipe.yaml'
+
+  - hook: 'RefineRecipeViaModelFeedbackHook'
+    meta_name: 'refine_recipe_by_ppl'
+    output: 'model_feedback_recipe_path'
+    input:
+      dj_configs: '-1.refined_recipe_path'
+    dj_configs: 'configs/demo/process.yaml'
+    extra_configs:
+      path_model_feedback_recipe: '/mnt/lhb/outputs/outputs1_new/demo-process-502/final_recipe.yaml'
+
+# ─────────────────────────────────────────────
+# 3. Execution — 用精炼后的 recipe 处理数据
+# ─────────────────────────────────────────────
+execution_job_configs:
+  - hook: 'ProcessDataHook'
+    meta_name: 'process_data_with_refined_recipe'
+    input:
+      dj_configs: '-1.model_feedback_recipe_path'
+    output: 'processed_dataset_path'
+    dj_configs: 'configs/demo/process.yaml'
+    extra_configs:
+
+# ─────────────────────────────────────────────
+# 4. Training — 用清洗后的数据训练/微调模型
+#    input 把上一步输出的数据集路径注入到
+#    extra_configs.train_dataset 字段。
+#    训练完成后输出 model_path 供评估使用。
+# ─────────────────────────────────────────────
+  - hook: 'TrainModelHook'
+    meta_name: 'train_model'
+    input:
+      extra_configs.train_dataset: '-1.processed_dataset_path'
+    output: 'trained_model_path'
+    dj_configs:
+    extra_configs: 'configs/demo/qwen_extra_train_config.json'
+
+# ─────────────────────────────────────────────
+# 5. Evaluation
+#    EvaluateModelHook 的 model_path 注入训练
+#    阶段输出的模型路径，确保评估的是新训练的
+#    模型而非固定 checkpoint。
+# ─────────────────────────────────────────────
+evaluation_job_configs:
+
+  - hook: 'ProbeViaAnalyzerHook'
+    meta_name: 'analysis_processed_data'
+    input:
+      dj_configs.dataset_path: 'anonymous.process_data_with_refined_recipe.processed_dataset_path'
+    dj_configs: 'configs/demo/process.yaml'
+    extra_configs:
+
+  - hook: 'EvaluateDataHook'
+    meta_name: 'eval_data'
+    input:
+      extra_configs.dataset_path: 'anonymous.process_data_with_refined_recipe.processed_dataset_path'
+    dj_configs:
+    extra_configs: 'configs/demo/gpt3_data_quality_eval_config.yaml'
+
+  - hook: 'EvaluateModelHook'
+    meta_name: 'eval_model'
+    input:
+      # 评估数据集：来自数据处理阶段
+      extra_configs.dataset_path: 'anonymous.process_data_with_refined_recipe.processed_dataset_path'
+      # 评估模型：来自本轮训练阶段的输出
+      extra_configs.model_path: 'anonymous.train_model.trained_model_path'
+    output: 'evaluation_metrics'
+    dj_configs:
+    extra_configs: 'configs/demo/qwen_local_eval_config.yaml'

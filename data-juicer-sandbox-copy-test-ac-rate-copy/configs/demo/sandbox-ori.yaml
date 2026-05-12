@@ -1,0 +1,104 @@
+# Sandbox config example
+
+# global parameters
+project_name: 'demo-sandbox'
+experiment_name: 'demo-sandbox-run0'              # for wandb tracer name
+work_dir: '/mnt/lhb/outputs/outputs1_new/demo-sandbox'                # the default output dir for meta logging
+hpo_config: null                                  # path to a configuration file when using auto-HPO tool.
+
+# ✅ 关键：设置迭代轮数，闭环反馈需要至少 2 轮
+max_iter_num: 3         # 跑 3 轮，第 2、3 轮会真正用到模型反馈的 recipe 来处理数据，看看效果
+
+
+
+# configs for each job, the jobs will be executed according to the order in the list
+probe_job_configs:
+  - hook: 'ProbeViaAnalyzerHook'
+    meta_name: 'analysis_ori_data'
+    dj_configs: 'configs/demo/process.yaml'
+    extra_configs:
+  # - hook: 'ProbeViaModelInferHook'
+  #   meta_name: 'analysis_ori_model'
+  #   dj_configs:
+  #     dataset_path: './demos/data/demo-dataset.jsonl'
+  #     export_path: './outputs/demo-sandbox/demo-sandbox.jsonl'
+  #     data_probe_algo: 'uniform'
+  #     data_probe_ratio: 0.5
+  #     extra_configs:
+  #       (...model configs)
+
+refine_recipe_job_configs:
+  - hook: 'RefineRecipeViaKSigmaHook'
+    meta_name: 'analysis_ori_data'
+    output: 'refined_recipe_path'
+    dj_configs: 'configs/demo/process.yaml'
+    extra_configs:
+      path_k_sigma_recipe: '/mnt/lhb/outputs/outputs1_new/demo-process/k_sigma_new_recipe.yaml'
+  # - hook: 'RefineRecipeViaModelFeedbackHook'
+  #   meta_name:
+  #   dj_configs:
+  #   extra_configs:
+  #     (...model configs)
+
+    # ✅ 新增
+- hook: 'RefineRecipeViaModelFeedbackHook'
+  meta_name: 'eval_model'
+  output: 'model_feedback_recipe_path'
+  input:
+    dj_configs: '-1.refined_recipe_path'   # ✅ 用 k_sigma 输出
+
+execution_job_configs:
+  - hook: 'ProcessDataHook'
+    meta_name: 'process_data_with_refined_recipe'
+    input:
+    # 把-1.refined_recipe_path换成-1.model_feedback_recipe_path，测试模型反馈的recipe，那么在数据处理阶段就会用模型反馈的recipe来处理数据，最初的数据处理用refined_recipe_path，那么有个问题，每次都需要修改吗？
+      # dj_configs: '-1.refined_recipe_path'
+      dj_configs: '-1.model_feedback_recipe_path'
+    output: 'processed_dataset_path'
+    dj_configs: '<auto_replaced_with_previous_output>'
+    extra_configs:
+  # 暂时不训练模型,错误还没解决
+  # - hook: 'TrainModelHook'
+  #   meta_name: 'train_model'
+  #   input:
+  #     extra_configs.train_dataset: '-1.processed_dataset_path'
+  #   dj_configs:
+  #   extra_configs: 'configs/demo/qwen_extra_train_config.json'
+
+evaluation_job_configs:
+  - hook: 'ProbeViaAnalyzerHook'
+    meta_name: 'analysis_processed_data'
+    input:
+      dj_configs.dataset_path: 'anonymous.process_data_with_refined_recipe.processed_dataset_path'
+    dj_configs: 'configs/demo/process.yaml'
+    extra_configs:
+  # - hook: 'ProbeViaModelInferHook'
+  #   meta_name: 'analysis_trained_model'
+  #   dj_configs:
+  #     dataset_path: './demos/data/demo-dataset.jsonl'
+  #     export_path: './outputs/demo-sandbox/demo-sandbox.jsonl'
+  #     data_probe_algo: 'uniform'
+  #     data_probe_ratio: 0.5
+  #     extra_configs:
+  #       (...model configs)
+  - hook: 'EvaluateDataHook'
+    meta_name: 'eval_data'
+    input:
+      extra_configs.dataset_path: 'anonymous.process_data_with_refined_recipe.processed_dataset_path'
+    dj_configs:
+    extra_configs: 'configs/demo/gpt3_data_quality_eval_config.yaml'
+    ######## 1st ####
+  # - hook: 'EvaluateModelHook'
+  #   meta_name: 'eval_model'
+  #   dj_configs:
+  #   extra_configs:
+  #     (...model configs)
+
+
+  # 调试阶段：本地推理评估
+  - hook: 'EvaluateModelHook'
+    meta_name: 'eval_model'
+    input:
+      extra_configs.dataset_path: 'anonymous.process_data_with_refined_recipe.processed_dataset_path'
+    dj_configs:
+    extra_configs: 'configs/demo/qwen_local_eval_config.yaml'

@@ -1,0 +1,10 @@
+project_name: returns_bin_demo
+
+dataset_path: /workspace/data-juicer/sample_data/returns_data.jsonl
+
+export_path: './outputs/test_returns_bin_mapping/test_returns_bin_mapping.jsonl'
+
+process:
+  - returns_bin_mapping_mapper:
+      returns_key: returns      # 你的收益率欄位名
+      output_key: bin_label     # 新增的分箱標籤欄位名

@@ -1,0 +1,74 @@
+# ============================================================
+# Data-Juicer 验证配置文件：finred_instruction_mapper
+# 使用方法：
+#   python tools/process_data.py --config finred_config.yaml
+# 或外部注册方式：
+#   python tools/process_data.py \
+#     --config finred_config.yaml \
+#     --custom-operator-paths finred_instruction_mapper.py
+# ============================================================
+
+project_name: finred_instruction_demo
+
+# 输入数据集路径（jsonl 格式，每行一个 JSON 样本）
+# 样本示例：
+#   {"text": "Apple acquired Beats for $3 billion.",
+#    "tuples": "Apple ; acquired ; Beats | Apple ; paid ; $3 billion"}
+dataset_path: /workspace/data-juicer/data_juicer/input-jsonl/finred_sample.jsonl
+
+# 输出路径
+export_path: /workspace/data-juicer/data_juicer/output-jsonl/finred_output.jsonl
+
+# 并行处理进程数
+np: 1
+
+# ============================================================
+# 如果算子未集成到 data-juicer 源码，需要指定外部算子路径
+# ============================================================
+# custom_operator_paths:
+#   - ./finred_instruction_mapper.py
+
+# ============================================================
+# 处理流程（process pipeline）
+# ============================================================
+process:
+
+  # -----------------------------------------------------------
+  # 场景 1：标准关系抽取格式（默认模式）
+  #   instruction: "Extract all financial relation triples ..."
+  #   input: <原始句子>
+  #   output: "(head, relation, tail); ..."
+  # -----------------------------------------------------------
+  - finred_instruction_mapper:
+      with_orig: false          # 不保留原始文本字段
+      with_cls: false           # 关系抽取任务格式
+      sentence_key: text        # 输入句子字段名
+      tuples_key: tuples        # 输入三元组字段名
+      instruction_key: instruction
+      input_key: input
+      output_key: output
+      tuple_sep: " | "          # 多元组分隔符
+      element_sep: " ; "        # 元组内元素分隔符
+
+# -----------------------------------------------------------
+# 场景 2：分类任务格式（将 with_cls 改为 true）
+# -----------------------------------------------------------
+# process:
+#   - finred_instruction_mapper:
+#       with_orig: true
+#       with_cls: true
+#       sentence_key: text
+#       tuples_key: tuples
+#       instruction_key: instruction
+#       input_key: input
+#       output_key: output
+
+# -----------------------------------------------------------
+# 场景 3：保留原始文本（with_orig=true，关系抽取格式）
+# -----------------------------------------------------------
+# process:
+#   - finred_instruction_mapper:
+#       with_orig: true
+#       with_cls: false
+#       sentence_key: text
+#       tuples_key: tuples

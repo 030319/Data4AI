@@ -1,0 +1,14 @@
+project_name: filter_finance_data
+
+dataset_path: /workspace/data-juicer/sample_data/CC-MAIN-20251204191828-20251204221828-00002.warc_processed.jsonl
+export_path: ./outputs/finance_domain_filter/finance_domain_filter.jsonl
+
+text_keys: 'text'
+
+process:
+  - finance_domain_filter:
+      text_key: "text"
+      threshold: 0.7      # 只有分数 >= 0.7 的数据（即大模型认可的）会被保留
+      api_key: "AR6XKASG9SJVOPXMDLO30W3AAOAS0DXBAWG9CJ3E"
+      base_url: "https://ai.gitee.com/v1"
+      model: "qwen2-7b-instruct"

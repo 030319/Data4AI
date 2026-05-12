@@ -1,0 +1,5 @@
+jieba
+tiktoken
+wikipedia
+nltk
+gradio

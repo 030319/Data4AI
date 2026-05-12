@@ -1,0 +1,13 @@
+project_name: gpt4_to_llama_chinese_demo
+
+dataset_path: /workspace/data-juicer/sample_data/gpt4_chinese_data_with_text.jsonl
+
+export_path: ./outputs/test_gpt4_to_llama_chinese/test_gpt4_to_llama_chinese.jsonl
+
+process:
+  - gpt4_to_llama_chinese_new_mapper:
+      prompt_key: prompt
+      response_key: response
+      symbol_key: symbol
+      output_key: conversations
+      with_basics: true

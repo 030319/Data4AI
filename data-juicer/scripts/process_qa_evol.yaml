@@ -1,0 +1,75 @@
+# ============================================================
+# generate_qa_evol_mapper 配套配置示例
+# 对应算子文件: generate_qa_evol_mapper.py
+# ============================================================
+
+# ──────────────────────────────────────
+# 基础配置
+# ──────────────────────────────────────
+project_name: "qa-synthesis"
+dataset_path: /workspace/data-juicer/sample_data/generate_qa_with_thinking_mapper.jsonl
+export_path: /workspace/data-juicer/outputs/qa_synthesis_output/qa_synthesis_output.jsonl
+
+# 并发进程数：由于瓶颈是 API 调用（网络IO），多进程效果显著
+# 建议设为你的 API 服务器并发上限
+np: 8
+
+# 开启断点续跑（配合 sandbox resume 使用）
+use_checkpoint: true
+
+# ──────────────────────────────────────
+# 算子配置
+# ──────────────────────────────────────
+process:
+  - generate_qa_evol_mapper:
+      # ── API 配置（必填）──
+      api_endpoint: "http://10.66.1.112:30000/v1/chat/completions"   # vLLM 本地服务 或 任意 OpenAI-compatible API
+      api_key: "xq_intern"
+      model: "MiniMax-M2.7-W8A8"             # 推荐使用 72B 以上模型以保证质量
+
+      # ── 生成配置 ──
+      num_seed_questions: 10     # 每条文本生成的种子问题数
+                                # 建议: 2-5（太多会增加 API 调用次数）
+      enable_evol: true         # 启用 EvolInstruct 进化（提升问题复杂度和深度）
+      enable_judge: true        # 启用 LLM-as-Judge 质量过滤（过滤低质量QA）
+      quality_threshold: 12     # 质量分数阈值（满分20，12即60%），低于此分数被过滤
+
+      # ── 可靠性配置 ──
+      max_retries: 3            # API 失败时最大重试次数
+      retry_delay: 1.0          # 重试基础间隔（秒），实际使用指数退避
+
+      # ── 模型参数 ──
+      temperature: 0.7          # 种子生成温度（质量评分阶段自动使用 0.1）
+      max_tokens: 2048          # 单次 API 最大输出 token 数
+
+      # ── 输出配置 ──
+      expand_output: true       # true: 每个QA对独立成行; false: 所有QA对存为列表
+      query_key: "query"        # 输出问题字段名
+      response_key: "response"  # 输出答案字段名
+
+# ──────────────────────────────────────
+# 快速版配置（追求速度，跳过进化和质量评分）
+# ──────────────────────────────────────
+# process:
+#   - generate_qa_evol_mapper:
+#       api_endpoint: "http://localhost:8000/v1"
+#       api_key: "your-api-key"
+#       model: "qwen2.5-7b-instruct"  # 小模型更快
+#       num_seed_questions: 3
+#       enable_evol: false            # 跳过进化
+#       enable_judge: false           # 跳过质量评分
+#       expand_output: true
+
+# ──────────────────────────────────────
+# 高质量版配置（追求质量，多问题+严格过滤）
+# ──────────────────────────────────────
+# process:
+#   - generate_qa_evol_mapper:
+#       api_endpoint: "http://localhost:8000/v1"
+#       api_key: "your-api-key"
+#       model: "qwen2.5-72b-instruct"
+#       num_seed_questions: 5
+#       enable_evol: true
+#       enable_judge: true
+#       quality_threshold: 14         # 更严格的质量阈值（70%）
+#       expand_output: true

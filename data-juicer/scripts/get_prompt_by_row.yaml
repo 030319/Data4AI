@@ -1,0 +1,16 @@
+project_name: get_prompt_by_row
+
+# 输入文件路径（必须包含 symbol 和 row_text 字段）
+dataset_path: /workspace/data-juicer/sample_data/get_prompt_by_row.jsonl
+# 输出文件路径
+export_path: ./outputs/get_prompt_by_row/get_prompt_by_row.jsonl
+
+
+process:
+  - get_prompt_by_row_mapper:
+      symbol_key: symbol
+      row_text_key: text
+      output_key: prompt
+      api_key: "AR6XKASG9SJVOPXMDLO30W3AAOAS0DXBAWG9CJ3E"
+      base_url: "https://ai.gitee.com/v1"
+      model: "qwen2-7b-instruct"

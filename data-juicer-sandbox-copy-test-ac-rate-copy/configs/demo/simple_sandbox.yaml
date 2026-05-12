@@ -1,0 +1,36 @@
+# =============================================
+# 简化配置：只运行 Probe + Refine + Process
+# =============================================
+
+project_name: 'demo-sandbox-simple'
+experiment_name: 'simple-probe-refine-process'
+work_dir: '/mnt/lhb/outputs/outputs1_new/demo-simple'
+hpo_config: null
+
+# ==================== 探测阶段 ====================
+probe_job_configs:
+  - hook: 'ProbeViaAnalyzerHook'
+    meta_name: 'analysis_ori_data'
+    dj_configs: 'configs/demo/process.yaml'
+
+# ==================== 配方优化阶段 ====================
+refine_recipe_job_configs:
+  - hook: 'RefineRecipeViaKSigmaHook'
+    meta_name: 'analysis_ori_data'
+    output: ['refined_recipe_path']
+    dj_configs: 'configs/demo/process.yaml'
+    extra_configs:
+      path_k_sigma_recipe: '/mnt/lhb/outputs/outputs1_new/demo-simple/k_sigma_new_recipe.yaml'
+
+# ==================== 执行阶段（仅数据处理） ====================
+execution_job_configs:
+  - hook: 'ProcessDataHook'
+    meta_name: 'process_data_with_refined_recipe'
+    output: ['processed_dataset_path']
+    # 使用 refined recipe 进行数据处理
+    dj_configs: '<auto_replaced_with_previous_output>'
+    
+    # 明确使用 Refine 阶段输出的 recipe 文件
+    # dj_configs: './outputs/demo-reliable/k_sigma_new_recipe.yaml'
+
+# 注意：已移除 TrainModelHook 和 EvaluateDataHook，避免 ModelScope / Spark 等复杂依赖问题

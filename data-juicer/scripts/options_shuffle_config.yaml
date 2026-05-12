@@ -1,0 +1,63 @@
+# ============================================================
+# Data-Juicer 验证配置：options_shuffle_mapper
+#
+# 使用方法：
+#   python tools/process_data.py --config options_shuffle_config.yaml
+# ============================================================
+
+project_name: options_shuffle_demo
+
+dataset_path: /workspace/data-juicer/data_juicer/input-jsonl/options_shuffle_sample.jsonl
+export_path:  /workspace/data-juicer/data_juicer/output-jsonl/options_shuffle_output.jsonl
+
+np: 1
+
+# # data-juicer 框架要求的主文本字段（与 options_key 保持一致）
+# text_key: text
+
+# 外部算子注册（源码集成后可删除）
+# custom_operator_paths:
+#   - ./options_shuffle_mapper.py
+
+# ============================================================
+# 处理流程
+# ============================================================
+process:
+
+  # ----------------------------------------------------------
+  # 场景 1：默认配置
+  #   - 读取 text 字段，输入分隔符 '/'，输出分隔符 ', '
+  #   - 原地覆盖 text 字段
+  # ----------------------------------------------------------
+  - options_shuffle_mapper:
+      options_key: text        # 选项字符串所在字段
+      output_key: text         # 结果写回字段（原地覆盖）
+      input_sep: "/"           # 输入分隔符
+      output_sep: ", "         # 输出拼接分隔符
+      strip_options: true      # 对每个选项做 strip()
+      skip_single: false       # 单选项时也执行（无实际影响）
+      # seed: 42               # 取消注释可固定随机种子，便于复现
+
+# ----------------------------------------------------------
+# 场景 2：写入新字段，保留原始选项
+# ----------------------------------------------------------
+# process:
+#   - options_shuffle_mapper:
+#       options_key: text
+#       output_key: shuffled_options   # 结果写入新字段，不覆盖原始 text
+#       input_sep: "/"
+#       output_sep: " | "
+#       strip_options: true
+#       skip_single: true              # 单选项跳过，节省计算
+
+# ----------------------------------------------------------
+# 场景 3：竖线分隔的选项，固定种子复现
+# ----------------------------------------------------------
+# process:
+#   - options_shuffle_mapper:
+#       options_key: options
+#       output_key: options
+#       input_sep: "|"
+#       output_sep: "；"               # 中文分号输出
+#       seed: 2024
+#       strip_options: true

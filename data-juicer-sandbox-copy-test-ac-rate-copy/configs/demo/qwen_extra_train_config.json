@@ -1,0 +1,45 @@
+{
+  "type": "qwen2_text_train",
+
+  "model_path": "/workspace/data-juicer-sandbox-copy-test-ac-rate/models/qwen/Qwen2-0___5B-Instruct",
+
+  "train_dataset": null,
+
+  "output_dir": "/mnt/lhb/outputs/outputs1_new/demo-sandbox/trained_model",
+
+  "device": "cuda",
+
+  "training_args": {
+    "num_train_epochs": 1,
+    "per_device_train_batch_size": 2,
+    "gradient_accumulation_steps": 16,
+    "learning_rate": 5e-6,
+    "lr_scheduler_type": "cosine",
+    "warmup_ratio": 0.03,
+    "weight_decay": 0.01,
+    "bf16": true,
+    "fp16": false,
+    "logging_steps": 10,
+    "save_strategy": "epoch",
+    "save_total_limit": 1,
+    "dataloader_num_workers": 2,
+    "remove_unused_columns": false,
+    "report_to": "none",
+    "ddp_find_unused_parameters": false
+  },
+
+  "data_config": {
+    "text_field": "text",
+    "background_field": "text",
+    "query_field": "query",
+    "response_field": "response",
+    "use_instruction_format": true,
+    "include_background": true,
+    "background_max_tokens": 128,
+    "max_qa_per_background": 32,
+    "prompt_template": "text: {background}\nquery: {query}\nresponse:",
+    "answer_only_loss": true,
+    "max_seq_length": 512,
+    "packing": false
+  }
+}

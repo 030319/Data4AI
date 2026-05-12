@@ -1,0 +1,18 @@
+project_name: 'deepseek_symbol_query_demo'
+
+dataset_path: '/workspace/data-juicer/data_juicer/input-jsonl/test_symbol_prompts.jsonl'
+export_path: '/workspace/data-juicer/data_juicer/output-jsonl/deepseek_results_symbol_prompts.jsonl'
+
+text_keys: [text]
+
+process:
+  - deepseek_symbol_query_mapper:
+      prompt_key: text
+      symbol_key: symbol
+      output_key: deepseek_answer
+      model: deepseek-chat
+      system_prompt: "你是一个专业的金融分析师。"
+      max_retry: 5
+      sleep_time: 1.0
+      temperature: 0.7
+      num_proc: 1

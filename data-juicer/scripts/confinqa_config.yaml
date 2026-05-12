@@ -1,0 +1,78 @@
+# ============================================================
+# Data-Juicer 验证配置：confinqa_instruction_mapper
+#
+# 使用方法（外部算子注册，无需修改 data-juicer 源码）：
+#   python tools/process_data.py --config confinqa_config.yaml
+#
+# 源码集成后（将算子放入 data_juicer/ops/mapper/ 并注册）：
+#   同上，去掉 custom_operator_paths 配置项即可
+# ============================================================
+
+project_name: confinqa_instruction_demo
+
+# 输入数据集路径（jsonl 格式，每行一个 JSON 样本）
+# 样本结构详见 confinqa_sample.jsonl
+dataset_path: /workspace/data-juicer/data_juicer/input-jsonl/confinqa_sample.jsonl
+
+# 输出路径
+export_path: /workspace/data-juicer/data_juicer/output-jsonl/confinqa_output.jsonl
+
+# 并行处理进程数
+np: 1
+
+# # 外部算子注册路径（源码集成后可删除此项）
+# custom_operator_paths:
+#   - ./confinqa_instruction_mapper.py
+
+# ============================================================
+# 处理流程
+# ============================================================
+process:
+
+  # ----------------------------------------------------------
+  # 场景 1：默认配置（所有参数使用默认值）
+  # ----------------------------------------------------------
+  - confinqa_instruction_mapper:
+      annotation_key: annotation          # annotation 字典所在字段
+      pre_text_key: amt_pre_text          # 表格前段落文本
+      post_text_key: amt_post_text        # 表格后段落文本
+      table_key: amt_table                # HTML 表格字段
+      questions_key: dialogue_break       # 问题列表字段
+      answers_key: exe_ans_list           # 答案列表字段
+      turn_ind_key: turn_ind              # 当前目标轮次索引
+      instruction_key: instruction        # 输出 instruction 字段名
+      input_key: input                    # 输出 input 字段名
+      output_key: output                  # 输出 output 字段名
+      empty_table_placeholder: "-"        # 空 <td> 替换内容
+
+# ----------------------------------------------------------
+# 场景 2：自定义指令文本
+# ----------------------------------------------------------
+# process:
+#   - confinqa_instruction_mapper:
+#       custom_instruction: |
+#         You are a financial analyst. Read the following report carefully
+#         and answer the question based on the provided context.
+#       annotation_key: annotation
+#       pre_text_key: amt_pre_text
+#       post_text_key: amt_post_text
+#       table_key: amt_table
+#       questions_key: dialogue_break
+#       answers_key: exe_ans_list
+#       turn_ind_key: turn_ind
+
+# ----------------------------------------------------------
+# 场景 3：自定义字段名（适配不同数据源的字段命名）
+# ----------------------------------------------------------
+# process:
+#   - confinqa_instruction_mapper:
+#       annotation_key: meta
+#       pre_text_key: pre_text
+#       post_text_key: post_text
+#       table_key: table_html
+#       questions_key: questions
+#       answers_key: answers
+#       turn_ind_key: target_turn
+#       instruction_key: system_prompt
+#       input_key: user_input
+#       output_key: assistant_output

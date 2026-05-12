@@ -1,0 +1,2 @@
+type: dj_text_quality_classifier
+dataset_path: '/mnt/lhb/outputs/outputs1_new/demo-process/demo-processed.jsonl'

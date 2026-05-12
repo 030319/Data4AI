@@ -1,0 +1,186 @@
+project_name: test_all_integrated_v2
+
+# 1. Environment and Path Configuration
+dataset_path: /workspace/data-juicer/sample_data/test_all.jsonl
+export_path: ./outputs/test_all/test_all.jsonl
+np: 1  # Multi-model API calls involved; set to 1 for stability and to avoid Gitee AI rate limiting
+
+process:
+  # --- Stage 1: Infrastructure and Raw Data Fetching ---
+  - get_curday_mapper:           # Function: Get current system date (e.g., 2026-03-23) as a baseline for financial reports
+      output_key: "curday"
+      date_format: "%Y-%m-%d"
+
+  - stock_news_fetcher_mapper:    # Function: Crawl latest news titles and content based on stock symbols
+      symbol_key: "symbol"
+      max_page: 3
+      text_output_field: "text"   # Unified output to 'text' field for downstream filtering
+      request_interval: 1.0
+      skip_on_error: true
+
+  - get_stock_data_mapper:        # Function: Fetch historical K-line and OHLCV data via API for trend analysis
+      symbol_key: "stock_symbol"
+      steps_key: "steps"
+      output_key: "stock_data"
+      api_key: "AR6XKASG9SJVOPXMDLO30W3AAOAS0DXBAWG9CJ3E"
+      base_url: "https://ai.gitee.com/v1"
+      model: "qwen2-7b-instruct"
+
+  # --- Stage 2: Context Enrichment and Metrics ---
+  - get_company_prompt_mapper:    # Function: Use LLM to generate company background (industry, main business, etc.)
+      symbol_key: "symbol"
+      output_key: "company_background"
+      api_key: "AR6XKASG9SJVOPXMDLO30W3AAOAS0DXBAWG9CJ3E"
+      base_url: "https://ai.gitee.com/v1"
+      model: "qwen2-7b-instruct"
+
+  - get_current_basics_mapper:    # Function: Fetch real-time financial indicators (e.g., PE ratio, PB ratio)
+      symbol_key: "symbol"
+      curday_key: "curday"
+      output_key: "current_basics"
+      api_key: "AR6XKASG9SJVOPXMDLO30W3AAOAS0DXBAWG9CJ3E"
+      base_url: "https://ai.gitee.com/v1"
+      model: "qwen2-7b-instruct"
+
+  # --- Stage 3: Text Cleaning, Deduplication, and Domain Filtering ---
+  - news_quality_check_filter:    # Function: Filter low-quality text or content highly redundant with previous news
+      text_key: "text"
+      previous_news_key: "previous_news"
+      repeat_rate: 0.60
+
+  - finance_domain_filter:        # Function: Use LLM to verify if text is finance-related, removing gossip or ads
+      text_key: "text"
+      threshold: 0.7
+      api_key: "AR6XKASG9SJVOPXMDLO30W3AAOAS0DXBAWG9CJ3E"
+      base_url: "https://ai.gitee.com/v1"
+      model: "qwen2-7b-instruct"
+
+  - sample_news_mapper:           # Function: Randomly sample K news items to prevent Prompt length from exceeding memory limits
+      news_key: "news"
+      output_key: "sampled_news"
+      sample_k: 5
+
+  - options_shuffle_mapper:       # Function: Shuffle order of options (e.g., Buy/Sell) to prevent model position bias
+      options_key: "text"
+      output_key: "text"
+      input_sep: "/"
+      output_sep: ", "
+      strip_options: true
+
+  # --- Stage 4: Knowledge Graph QA Generation (Core Synthetic Data Step) ---
+  - generate_qa_from_kg_mapper:   # Function: Convert unstructured text to KG and extract high-value QA pairs
+      text_key: "text"
+      query_key: "query"           
+      response_key: "response"     
+      graphgen_mode: "aggregated"
+      expand_output: True
+      max_depth: 5
+      max_extra_edges: 20
+      max_tokens: 1024             
+      synth_model: "DeepSeek-V3"
+      synth_endpoint: "https://ai.gitee.com/v1"
+      synth_api_key: "Z9IOVBZ0CPIOIOWF3KVDZVKJBSKZGF2SRALU2YSX"
+      judge_model: "Qwen2.5-14B-Instruct"
+      judge_endpoint: "https://ai.gitee.com/v1"
+      judge_api_key: "Z9IOVBZ0CPIOIOWF3KVDZVKJBSKZGF2SRALU2YSX"
+
+  # --- Stage 5: Instruction Transformation and Task Mapping ---
+  - return_transform_mapper:      # Function: Transform raw return values (e.g., 0.05) into base classification labels
+      returns_key: "returns"
+      output_key: "bin_label"
+
+  - returns_bin_mapping_mapper:   # Function: Map returns to specific bins (e.g., >2% mapped to Positive)
+      returns_key: "returns"
+      output_key: "bin_label"
+
+  - map_bin_label_mapper:         # Function: Map numeric labels to readable text (e.g., "Up", "Down")
+      input_key: "returns"
+      output_key: "prediction_text"
+      use_bin_label: false
+
+  - map_sentiment_label_mapper:   # Function: Map sentiment scores (1/0/-1) to readable text (Bullish/Neutral/Bearish)
+      input_key: "sentiment_label"
+      output_key: "sentiment_text"
+      fallback_value: "unknown"
+
+  - confinqa_instruction_mapper:  # Function: Convert complex financial HTML tables into dialogue QA formats
+      annotation_key: "annotation"
+      pre_text_key: "amt_pre_text"
+      table_key: "amt_table"
+      instruction_key: "instruction"
+      output_key: "output"
+
+  - finred_instruction_mapper:    # Function: Financial Relation Extraction (RE) mapping to extract entity relationships
+      sentence_key: "text"
+      tuples_key: "tuples"
+      instruction_key: "instruction"
+      output_key: "output"
+
+  - sentiment_instruction_mapper: # Function: Standard instruction templates for financial sentiment analysis tasks
+      instruction_key: "instruction"
+      output_key: "output"
+      options_str: "negative/positive"
+
+  - get_instruction_mapper:       # Function: General financial instruction template generation operator
+      sentence_key: "sentence"
+      tuples_key: "tuples"
+      output_key: "instruction"
+
+  # --- Stage 6: Deep Analysis and Prompt Synthesis (LLM Analysis) ---
+  - deepseek_query_mapper:        # Function: Call DeepSeek for deep news summarization or risk assessment
+      text_key: "text"
+      output_key: "deepseek_answer"
+      model: "deepseek-chat"
+      api_key: "sk-4d04a543bb254c0cb371bc12bfbdfefd"
+
+  - deepseek_symbol_query_mapper: # Function: Request DeepSeek for professional stock analysis using symbol context
+      prompt_key: "text"
+      symbol_key: "symbol"
+      output_key: "deepseek_answer"
+      model: "deepseek-chat"
+      api_key: "sk-4d04a543bb254c0cb371bc12bfbdfefd"
+
+  - get_all_prompts_new_mapper:   # Function: Aggregate news, basics, and prices into a final training Prompt
+      symbol_key: "symbol"
+      row_text_key: "text"
+      output_key: "prompt"
+      api_key: "AR6XKASG9SJVOPXMDLO30W3AAOAS0DXBAWG9CJ3E"
+
+  - get_all_prompts_online_mapper:# Function:  # Prompt synthesizer designed for real-time online analysis mode
+      symbol_key: "symbol"
+      row_text_key: "text"
+      news_key: "news"
+      output_key: "online_prompt"
+      api_key: "AR6XKASG9SJVOPXMDLO30W3AAOAS0DXBAWG9CJ3E"
+
+  - get_prompt_by_row_new_mapper: # Function: Generate specific financial business logic prompts per row (new version)
+      symbol_key: "symbol"
+      row_text_key: "text"
+      output_key: "prompt"
+      api_key: "AR6XKASG9SJVOPXMDLO30W3AAOAS0DXBAWG9CJ3E"
+
+  - get_prompt_by_row_mapper:     # Function: Generate prompts per row (legacy version for compatibility)
+      symbol_key: "symbol"
+      row_text_key: "text"
+      output_key: "prompt"
+      api_key: "AR6XKASG9SJVOPXMDLO30W3AAOAS0DXBAWG9CJ3E"
+
+  # --- Stage 7: Formatting Conversion and Dataset Export ---
+  - gpt4_to_llama_chinese_new_mapper: # Function: Convert Prompt/Response into Llama-style Chinese dialogue JSON format
+      prompt_key: "query"           
+      response_key: "response"      
+      symbol_key: "symbol"
+      output_key: "conversations"
+
+  - gpt4_to_llama_mapper:             # Function: Standard Llama dialogue format conversion (General version)
+      prompt_key: "prompt"
+      response_key: "prediction_text"
+      symbol_key: "symbol"
+      output_key: "conversations"
+
+  - create_dataset_new_mapper:        # Function: Final split of the processed dataset (8:2 train/test ratio)
+      symbol_key: "symbol"
+      text_key: "conversations"
+      dataset_type_key: "dataset_type"
+      train_ratio: 0.8
+      seed: 42

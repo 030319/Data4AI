@@ -1,0 +1,11 @@
+project_name: get_instruction_demo
+
+dataset_path: /workspace/data-juicer/sample_data/get_instruction.jsonl
+
+export_path: ./outputs/test_get_instruction/test_get_instruction.jsonl
+
+process:
+  - get_instruction_mapper:
+      sentence_key: sentence
+      tuples_key: tuples
+      output_key: instruction

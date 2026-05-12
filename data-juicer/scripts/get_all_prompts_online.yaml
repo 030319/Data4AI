@@ -1,0 +1,19 @@
+project_name: get_all_prompts_online
+
+dataset_path: /workspace/data-juicer/sample_data/get_all_prompts_online.jsonl
+export_path: ./outputs/get_all_prompts_online/get_all_prompts_online.jsonl
+
+text_keys: 'text'
+
+process:
+  - get_all_prompts_online_mapper:
+      api_key: "AR6XKASG9SJVOPXMDLO30W3AAOAS0DXBAWG9CJ3E"
+      symbol_key: "symbol"
+      row_text_key: "text"      # 对应 JSONL 中的行情文本
+      news_key: "news"          # 对应 JSONL 中的新闻列表
+      output_key: "online_prompt"
+      with_basics: True         # 是否包含基本面
+      max_news_perweek: 3       # 每周最大新闻条数
+      weeks_before: 2           # 回溯周数
+      base_url: "https://ai.gitee.com/v1"
+      model: "qwen2-7b-instruct"

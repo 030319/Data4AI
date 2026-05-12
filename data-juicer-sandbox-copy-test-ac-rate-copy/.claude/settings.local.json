@@ -1,0 +1,18 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(CUDA_VISIBLE_DEVICES=1 timeout 180 ./dj-sandbox --config configs/demo/sandbox.yaml)",
+      "Bash(tee /tmp/first_run.log)",
+      "Bash(python *)",
+      "Bash(CUDA_VISIBLE_DEVICES=5 timeout 60 ./dj-sandbox --config configs/demo/sandbox.yaml --resume)",
+      "Bash(CUDA_VISIBLE_DEVICES=5 timeout 30 ./dj-sandbox --config configs/demo/sandbox.yaml --resume)",
+      "Bash(CUDA_VISIBLE_DEVICES=5 timeout 45 ./dj-sandbox --config configs/demo/sandbox.yaml --resume)",
+      "Bash(tee /tmp/resume_test.log)",
+      "Bash(python3 *)",
+      "Bash(timeout 180 bash -c 'CUDA_VISIBLE_DEVICES=5 ./dj-sandbox --config configs/demo/sandbox.yaml 2>&1')",
+      "Bash(CUDA_VISIBLE_DEVICES=5 ./dj-sandbox --config configs/demo/sandbox.yaml --resume)",
+      "Bash(tee /tmp/resume_run.log)",
+      "Bash(tee /tmp/first_run_clean.log)"
+    ]
+  }
+}

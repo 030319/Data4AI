@@ -1,0 +1,132 @@
+project_name: test_all_integrated_v2
+
+# 1. Environment and Path Configuration
+dataset_path: /workspace/data-juicer/sample_data/test_all.jsonl
+export_path: ./outputs/test_all/test_all.jsonl
+np: 1  # Multi-model API calls involved; set to 1 for stability and to avoid Gitee AI rate limiting
+
+process:
+  - finance_domain_filter:
+      text_key: "text"
+      threshold: 0.3      # Only data with score >= 0.7 (validated by LLM) will be retained
+      api_endpoint: "http://10.66.1.112:30000/v1/chat/completions"
+      api_key: "xq_intern"
+      model: "MiniMax-M2.7-W8A8"
+
+  - get_all_prompts_new_mapper:
+      symbol_key: "symbol"
+      row_text_key: "text"   
+      api_endpoint: "http://10.66.1.112:30000/v1/chat/completions"
+      api_key: "xq_intern"
+      model: "MiniMax-M2.7-W8A8"
+      output_key: "prompt"
+
+  - get_all_prompts_online_mapper:
+      api_endpoint: "http://10.66.1.112:30000/v1/chat/completions"
+      api_key: "xq_intern"
+      model: "MiniMax-M2.7-W8A8"
+      symbol_key: "symbol"
+      row_text_key: "text"      # Mapping to market trend text in JSONL
+      news_key: "news"          # Mapping to news list in JSONL
+      output_key: "online_prompt"
+      with_basics: True         # Whether to include fundamental data
+      max_news_perweek: 3       # Max news items per week
+      weeks_before: 2           # Historical lookback in weeks
+
+  - get_company_prompt_mapper:
+      symbol_key: symbol
+      output_key: company_background
+      api_endpoint: "http://10.66.1.112:30000/v1/chat/completions"
+      api_key: "xq_intern"
+      model: "MiniMax-M2.7-W8A8"
+
+  - get_curday_mapper:
+      output_key: "curday"        # Default generated field name
+      date_format: "%Y-%m-%d"     # Default format e.g., 2026-03-03
+
+  - get_current_basics_mapper:            
+      symbol_key: "symbol"
+      curday_key: "curday"
+      output_key: "current_basics"
+      api_endpoint: "http://10.66.1.112:30000/v1/chat/completions"
+      api_key: "xq_intern"
+      model: "MiniMax-M2.7-W8A8"
+
+  - get_prompt_by_row_new_mapper:
+      symbol_key: symbol
+      row_text_key: text
+      output_key: prompt
+      api_endpoint: "http://10.66.1.112:30000/v1/chat/completions"
+      api_key: "xq_intern"
+      model: "MiniMax-M2.7-W8A8"
+
+  - get_prompt_by_row_mapper:
+      symbol_key: symbol
+      row_text_key: text
+      output_key: prompt
+      api_endpoint: "http://10.66.1.112:30000/v1/chat/completions"
+      api_key: "xq_intern"
+      model: "MiniMax-M2.7-W8A8"
+
+  - get_stock_data_mapper:
+      symbol_key: "stock_symbol"  # Mapping to stock code field in JSONL
+      steps_key: "steps"          # Mapping to step length field in JSONL
+      output_key: "stock_data"    # Output to new field
+      api_endpoint: "http://10.66.1.112:30000/v1/chat/completions"
+      api_key: "xq_intern"
+      model: "MiniMax-M2.7-W8A8"
+
+  - news_quality_check_filter:
+      text_key: text
+      previous_news_key: previous_news
+      repeat_rate: 0.60
+
+  - create_dataset_new_mapper:
+      symbol_key: symbol
+      text_key: text
+      dataset_type_key: dataset_type
+      train_ratio: 0.8
+      with_basics: true
+      seed: 42
+
+  - get_instruction_mapper:
+      sentence_key: sentence
+      tuples_key: tuples
+      output_key: instruction
+
+  - gpt4_to_llama_chinese_new_mapper:
+      prompt_key: prompt
+      response_key: response
+      symbol_key: symbol
+      output_key: conversations
+      with_basics: true
+
+  - gpt4_to_llama_mapper:
+      prompt_key: prompt
+      response_key: response
+      symbol_key: symbol
+      output_key: conversations
+      with_basics: true
+
+  - map_bin_label_mapper:
+      input_key: returns           # Input field for returns
+      output_key: prediction_text  # Output field for prediction text
+      use_bin_label: false         # Priority for existing bin_label (default: false)
+
+  - map_sentiment_label_mapper:
+      input_key: sentiment_label    # Optional, defaults to "sentiment_label", attempts multi-field match
+      output_key: sentiment_text
+      fallback_value: unknown
+
+  - return_transform_mapper:
+      returns_key: returns
+      output_key: bin_label
+
+  - returns_bin_mapping_mapper:
+      returns_key: returns       # Your returns field name
+      output_key: bin_label      # Newly added bin label field name
+
+  - sample_news_mapper:
+      news_key: news            # Your news list field name
+      output_key: sampled_news  # Resulting sampled news field name
+      sample_k: 5               # Optional parameter, default: 5

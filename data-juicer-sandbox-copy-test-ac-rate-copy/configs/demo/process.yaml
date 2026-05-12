@@ -1,0 +1,183 @@
+# global parameters
+project_name: 'demo-process-test-checkpoint'
+dataset_path: '/workspace/data-juicer-sandbox-copy-test-ac-rate-copy/configs/data/demo/data1134.jsonl'
+np: 15
+
+export_path: '/mnt/lhb/outputs/outputs1_new/demo-process-1134/test-1134.jsonl'
+
+use_cache: True                                             # whether to use the cache management of Hugging Face datasets. It might take up lots of disk space when using cache
+ds_cache_dir: "/mnt/lhb/cache"
+
+process:
+  # Stage 1: 文本清洁（尽量弱化）
+  - fix_unicode_mapper: {}
+  - clean_html_mapper: {}
+  - clean_links_mapper: {}
+  - clean_email_mapper: {}
+  - clean_ip_mapper: {}
+  - remove_specific_chars_mapper:
+      chars_to_remove: ''
+  - whitespace_normalization_mapper: {}
+  - punctuation_normalization_mapper: {}
+
+  # Stage 2: 质量过滤（尽量放宽）
+  - language_id_score_filter:
+      lang: "zh"
+      min_score: 0.10
+
+  - text_length_filter:
+      min_len: 1
+      max_len: 1000000
+
+  - words_num_filter:
+      lang: "zh"
+      tokenization: false
+      min_num: 1
+      max_num: 100000
+
+  - average_line_length_filter:
+      min_len: 1
+      max_len: 100000
+
+  - maximum_line_length_filter:
+      min_len: 1
+      max_len: 100000
+
+  - alphanumeric_filter:
+      tokenization: false
+      min_ratio: 0.0
+      max_ratio: 1.0
+
+  - special_characters_filter:
+      min_ratio: 0.0
+      max_ratio: 1.0
+
+  - character_repetition_filter:
+      rep_len: 10
+      min_ratio: 0.0
+      max_ratio: 1.0
+
+  - word_repetition_filter:
+      lang: "zh"
+      tokenization: false
+      rep_len: 5
+      min_ratio: 0.0
+      max_ratio: 1.0
+
+  - stopwords_filter:
+      lang: "zh"
+      min_ratio: 0.0
+      use_words_aug: false
+
+  - flagged_words_filter:
+      lang: "zh"
+      max_ratio: 1.0
+
+  # Stage 3: 去重（尽量弱化）
+  - document_deduplicator:
+      lowercase: false
+      ignore_non_character: false
+  - document_minhash_deduplicator:
+      tokenization: "character"
+      window_size: 1
+      num_permutations: 32
+      jaccard_threshold: 0.95
+      num_bands: 1
+      num_rows_per_band: 32
+
+  #add
+  - remove_header_mapper:    
+      drop_no_head: false  
+  
+  - replace_content_mapper:                       
+      pattern: '\(images/[a-zA-Z0-9_/]+\.(?:jpg|jpeg|png|gif|bmp|svg|webp)\)'  
+      repl: ''                                   
+      
+  - replace_content_mapper:  
+      pattern: '(?i)(?:微信|wechat|wx)[号:：\s]*[a-zA-Z0-9_-]{5,20}'  
+      repl: ''  
+      
+  - replace_content_mapper:  
+      pattern: '(?i)(?:QQ|qq)[号:：\s]*\d{5,12}'  
+      repl: ''  
+      
+  - replace_content_mapper:  
+      pattern: '(?:1[3-9]\d{9}|\d{3,4}-\d{7,8})'  
+      repl: ''  
+
+
+  # Stage 4: 基于知识图谱生成 QA 对
+  # 从知识图谱生成QA对 - 使用 expand_output: true 来避免类型不匹配
+#   - generate_qa_from_kg_mapper:
+#       text_key: "text"
+#       query_key: "query"
+#       response_key: "response"
+#       graphgen_mode: "aggregated"
+#       expand_output: True
+#       max_depth: 5
+#       max_extra_edges: 20
+#       max_tokens: 256
+#       expand_method: "max_width"
+#       edge_sampling: "random"
+#       search_enabled: False
+#       quiz_enabled: False
+#       # 配置模型API参数
+#       synth_model: "MiniMax-M2.7-W8A8"
+#       synth_endpoint: "http://10.66.1.112:30000/v1/chat/completions"
+#       synth_api_key: "xq_intern"
+#       judge_model: "MiniMax-M2.7-W8A8"
+#       judge_endpoint: "http://10.66.1.112:30000/v1/chat/completions"
+#       judge_api_key: "xq_intern"
+
+  - generate_qa_evol_mapper:
+      # ── API 配置（必填）──
+      api_endpoint: "http://10.66.1.112:30000/v1/chat/completions"   # vLLM 本地服务 或 任意 OpenAI-compatible API
+      api_key: "xq_intern"
+      model: "MiniMax-M2.7-W8A8"             # 推荐使用 72B 以上模型以保证质量
+
+      # ── 生成配置 ──
+      num_seed_questions: 10     # 每条文本生成的种子问题数p
+                                # 建议: 2-5（太多会增加 API 调用次数）
+      enable_evol: true         # 启用 EvolInstruct 进化（提升问题复杂度和深度）
+      enable_judge: true        # 启用 LLM-as-Judge 质量过滤（过滤低质量QA）
+      quality_threshold: 12     # 质量分数阈值（满分20，12即60%），低于此分数被过滤
+
+      # ── 可靠性配置 ──
+      max_retries: 3            # API 失败时最大重试次数
+      retry_delay: 1.0          # 重试基础间隔（秒），实际使用指数退避
+
+      # ── 模型参数 ──
+      temperature: 0.7          # 种子生成温度（质量评分阶段自动使用 0.1）
+      max_tokens: 2048          # 单次 API 最大输出 token 数
+
+      # ── 输出配置 ──
+      expand_output: true       # true: 每个QA对独立成行; false: 所有QA对存为列表
+      query_key: "query"        # 输出问题字段名
+      response_key: "response"  # 输出答案字段名
+
+# ──────────────────────────────────────
+# 快速版配置（追求速度，跳过进化和质量评分）
+# ──────────────────────────────────────
+# process:
+#   - generate_qa_evol_mapper:
+#       api_endpoint: "http://localhost:8000/v1"
+#       api_key: "your-api-key"
+#       model: "qwen2.5-7b-instruct"  # 小模型更快
+#       num_seed_questions: 3
+#       enable_evol: false            # 跳过进化
+#       enable_judge: false           # 跳过质量评分
+#       expand_output: true
+
+# ──────────────────────────────────────
+# 高质量版配置（追求质量，多问题+严格过滤）
+# ──────────────────────────────────────
+# process:
+#   - generate_qa_evol_mapper:
+#       api_endpoint: "http://localhost:8000/v1"
+#       api_key: "your-api-key"
+#       model: "qwen2.5-72b-instruct"
+#       num_seed_questions: 5
+#       enable_evol: true
+#       enable_judge: true
+#       quality_threshold: 14         # 更严格的质量阈值（70%）
+#       expand_output: true

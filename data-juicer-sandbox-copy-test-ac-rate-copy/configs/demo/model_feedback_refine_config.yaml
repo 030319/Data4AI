@@ -1,0 +1,11 @@
+base_recipe_path: '/mnt/lhb/outputs/outputs1_new/demo-process/k_sigma_new_recipe.yaml'
+output_recipe_path: '/mnt/lhb/outputs/outputs1_new/demo-process/model_feedback_new_recipe.yaml'
+target_perplexity: 120.0
+perplexity_threshold: 0.15
+adjust_step: 0.02        # 从 5% 降到 2%，更保守，避免过度收紧
+# 只调整最关键的几个参数，避免同时调太多
+params_to_adjust:
+  - 'language_id_score_filter.min_score'
+  - 'alphanumeric_filter.min_ratio'
+  - 'word_repetition_filter.max_ratio'
+  - 'character_repetition_filter.max_ratio'

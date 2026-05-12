@@ -1,0 +1,16 @@
+project_name: get_stock_data
+
+# 数据配置
+dataset_path: /workspace/data-juicer/sample_data/get_stock_data.jsonl
+export_path: ./outputs/get_stock_data/get_stock_data.jsonl
+
+text_keys: 'text'
+
+process:
+  - get_stock_data_mapper:
+      symbol_key: "stock_symbol"  # 对应 JSONL 里的代码字段
+      steps_key: "steps"         # 对应 JSONL 里的步长字段
+      output_key: "stock_data"   # 输出到新字段
+      api_key: "AR6XKASG9SJVOPXMDLO30W3AAOAS0DXBAWG9CJ3E"
+      base_url: "https://ai.gitee.com/v1"
+      model: "qwen2-7b-instruct"

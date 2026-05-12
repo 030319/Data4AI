@@ -1,0 +1,27 @@
+# # test_gpt4_query.yaml
+# project_name: 'gpt4_query_demo'
+
+# # 测试数据路径
+# dataset_path: '/workspace/data-juicer/data_juicer/new-ops/test_prompts.jsonl'
+# export_path: '/workspace/data-juicer/data_juicer/new-ops/gpt4_results.jsonl'
+
+# process:
+#   - gpt4_query_mapper:
+#       api_key: 'sk-baf459c5dd1b43dba4b33c6bd2dfd51a'  # api key
+#       model: 'gpt-4'
+#       system_prompt: '你是一个专业的金融分析师。'
+#       max_retries: 3
+
+project_name: 'deepseek_query_demo'
+
+dataset_path: /workspace/data-juicer/sample_data/deepseek_quary_mapper.jsonl
+export_path: ./outputs/deepseek_quary_mapper/deepseek_quary_mapper.jsonl
+process:
+  - deepseek_query_mapper:
+      text_key: "text"              # 对应 jsonl 里的输入字段
+      output_key: "deepseek_answer" # 输出到新字段
+      model: "DeepSeek-V3"        # 使用的模型名
+      system_prompt: "你是一个专业的科技与金融分析助手。"
+      api_key: "AR6XKASG9SJVOPXMDLO30W3AAOAS0DXBAWG9CJ3E" # 建议替换为真实的 key
+      max_retry: 3
+      sleep_time: 1.0

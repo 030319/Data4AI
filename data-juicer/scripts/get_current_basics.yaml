@@ -1,0 +1,15 @@
+project_name: get_stock_basics_pipeline
+
+dataset_path: /workspace/data-juicer/sample_data/get_current_basics.jsonl
+export_path: ./outputs/get_current_basics/get_current_basics.jsonl
+
+text_keys: 'text'
+
+process:
+  - get_current_basics_mapper:            
+      symbol_key: "symbol"
+      curday_key: "curday"
+      output_key: "current_basics"
+      api_key: "AR6XKASG9SJVOPXMDLO30W3AAOAS0DXBAWG9CJ3E"
+      base_url: "https://ai.gitee.com/v1"
+      model: "qwen2-7b-instruct"

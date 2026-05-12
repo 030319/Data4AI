@@ -1,0 +1,14 @@
+project_name: create_dataset_demo
+
+dataset_path: /workspace/data-juicer/sample_data/symbol_data_with_text.jsonl
+
+export_path: ./outputs/test_create_dataset/test_create_dataset.jsonl
+
+process:
+  - create_dataset_new_mapper:
+      symbol_key: symbol
+      text_key: text
+      dataset_type_key: dataset_type
+      train_ratio: 0.8
+      with_basics: true
+      seed: 42

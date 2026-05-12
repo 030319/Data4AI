@@ -1,0 +1,205 @@
+project_name: clean_and_transform_6k
+
+dataset_path: /workspace/data-juicer/sample_data/CC-MAIN-20251204191828-20251204221828-00001.warc_processed.jsonl
+export_path: ./outputs/test_zj2/test_zj2.jsonl
+
+process:
+  # ════════════════════════════════════════════════════════════
+  # 原pipeline的算子功能
+  # ════════════════════════════════════════════════════════════
+  # 第一阶段：Mapper — 清洗与规范化
+
+  # 1. 修复 Unicode 编码
+  - fix_unicode_mapper:
+
+  # 2. 清除 HTML 残留标签
+  - clean_html_mapper:
+
+  # 3. 清除 URL 链接
+  - clean_links_mapper:
+
+  # 4. 清除邮件地址
+  - clean_email_mapper:
+
+  # 5. 清除 IP 地址
+  - clean_ip_mapper:
+
+  # 6. 清除 ASCII 控制字符
+  - remove_specific_chars_mapper:
+      chars_to_remove: '\x00-\x08\x0b\x0c\x0e-\x1f\x7f'
+
+  # 7. 规范化空白字符
+  - whitespace_normalization_mapper:
+
+  # 第二阶段：Filter — 质量过滤（阈值全部基于 dj-analyze 实测）
+
+  # 8. 文本长度过滤
+  #    实测：P25=398，min=500 覆盖约 30% 低质量短文本
+  - text_length_filter:
+      min_len: 500
+      max_len: 100000
+
+  # 9. 词数过滤
+  #    实测：P25=57，min=60 与长度阈值配套
+  - words_num_filter:
+      lang: 'en'
+      tokenization: false
+      min_num: 60
+      max_num: 100000
+
+  # 10. 平均行长过滤
+  #     实测：P25=26.4，min=20 过滤以短碎片行为主的导航页面
+  - average_line_length_filter:
+      min_len: 20
+      max_len: 2000
+
+  # 11. 最大行长过滤
+  #     实测：max=104972，过滤含 minified JS / base64 超长单行
+  - maximum_line_length_filter:
+      min_len: 10
+      max_len: 10000
+
+  # 12. 字母/数字比例过滤
+  #     实测：mean=0.793，P25=0.780，分布集中，min=0.70 宽松兜底
+  - alphanumeric_filter:
+      tokenization: false
+      min_ratio: 0.70
+      max_ratio: 1.0
+
+  # 13. 特殊字符比例过滤
+  #     实测：mean=0.228，P25=0.196，P75=0.246
+  #     注意：dj 计算含空格，均值高达 0.228，max=0.30 过滤真正异常值
+  - special_characters_filter:
+      min_ratio: 0.0
+      max_ratio: 0.30
+
+  # 14. 字符级重复过滤
+  #     实测：mean=0.067，P75=0.089，max=0.763
+  #     max=0.25 对应约 P92，过滤明显重复模板文字
+  - character_repetition_filter:
+      rep_len: 10
+      min_ratio: 0.0
+      max_ratio: 0.25
+
+  # 15. 词级重复过滤
+  #     实测：mean=0.074，P75=0.067，max=1.0
+  #     max=0.20 过滤高重复的目录/列表页
+  - word_repetition_filter:
+      lang: 'en'
+      tokenization: false
+      rep_len: 5
+      min_ratio: 0.0
+      max_ratio: 0.20
+
+  # 16. 停用词覆盖率过滤
+  #     实测：mean=0.357，P25=0.288，P50=0.367
+  #     min=0.20 宽松设置，低于此值为关键词堆砌/纯产品列表
+  - stopwords_filter:
+      lang: 'en'
+      min_ratio: 0.20
+      use_words_aug: false
+
+  # 17. 语言置信度过滤
+  #     实测：mean=0.888，P25=0.851，397 条 <0.7，1461 条 <0.8
+  #     min=0.80 过滤约 25% 混杂语言页面
+  - language_id_score_filter:
+      lang: 'en'
+      min_score: 0.80
+
+  # 第三阶段：Deduplicator — 去重
+
+  # 18. 精确去重（MD5）
+  - document_deduplicator:
+      lowercase: true
+      ignore_non_character: true
+
+  # 19. 模糊去重（MinHash LSH）
+  #     注意：此版本只支持 'character'，不支持 'word'
+  - document_minhash_deduplicator:
+      tokenization: 'character'
+      window_size: 5
+      num_permutations: 128
+      jaccard_threshold: 0.70
+      num_bands: 9
+      num_rows_per_band: 13
+
+
+  # ════════════════════════════════════════════════════════════
+  # 新pipeline的算子功能
+  # ════════════════════════════════════════════════════════════
+
+
+  # 1. 【清洗】修复文本中以 "/" 分隔的乱码或格式
+  - options_shuffle_mapper:
+      options_key: "text"
+      output_key: "text"
+      input_sep: "/"
+      output_sep: ", "
+
+  # 2. 【管理】为每条数据打上当前处理日期标签
+  - get_curday_mapper:
+      output_key: "curday"
+      date_format: "%Y-%m-%d"
+
+  # 3. 【过滤】剔除内部重复率过高（大于xx%）的低质量网页
+  - news_quality_check_filter:
+      text_key: "text"
+      repeat_rate: 0.6
+
+  # 4. 【分类】识别金融领域归属（threshold 设为 0 仅打分不删除）
+  - finance_domain_filter:
+      text_key: "text"
+      threshold: 0.7
+      api_key: "AR6XKASG9SJVOPXMDLO30W3AAOAS0DXBAWG9CJ3E"
+      base_url: "https://ai.gitee.com/v1"
+      model: "qwen2-7b-instruct"
+
+  # 5. 【转换】调用模型将网页内容重写为标准对话流（映射 prompt_key 到 text）
+  - gpt4_to_llama_mapper:
+      prompt_key: "text"
+      response_key: "text" # 借用字段作为参考输出
+      symbol_key: "curday" # 借用日期字段充当 symbol
+      output_key: "conversations"
+      with_basics: false
+
+  # 6. 【标注】将文本的情感标签映射为清晰文字（借用 text 触发逻辑）
+  - map_sentiment_label_mapper:
+      input_key: "text"
+      output_key: "sentiment_text"
+      fallback_value: "unknown"
+
+  # 7. 【结构化】构建关系抽取任务格式（映射 sentence_key 到 text）
+  - finred_instruction_mapper:
+      sentence_key: "text"
+      tuples_key: "text"   # 借用字段
+      instruction_key: "re_instruction"
+      input_key: "re_input"
+      output_key: "re_output"
+
+  # 8. 【任务化】自动生成情感分析的指令模板
+  - sentiment_instruction_mapper:
+      instruction_key: "text" # 从 text 中提取特征
+      output_key: "sentiment_output"
+      type_pattern: "tweet|news"
+      fallback_type: "news"
+
+  - generate_qa_from_kg_mapper:
+      text_key: "text"
+      query_key: "query"
+      response_key: "response"
+      graphgen_mode: "aggregated"
+      expand_output: True
+      max_depth: 5
+      max_extra_edges: 20
+      max_tokens: 256
+      expand_method: "max_width"
+      edge_sampling: "random"
+      search_enabled: False
+      quiz_enabled: False
+      # 配置模型API参数
+      synth_model: "DeepSeek-V3"
+      synth_endpoint: "https://ai.gitee.com/v1"
+      synth_api_key: "Z9IOVBZ0CPIOIOWF3KVDZVKJBSKZGF2SRALU2YSX"
+      judge_model: "Qwen2.5-14B-Instruct"
+      judge_endpoint: "https://ai.gitee.com/v1"
+      judge_api_key: "Z9IOVBZ0CPIOIOWF3KVDZVKJBSKZGF2SRALU2YSX"

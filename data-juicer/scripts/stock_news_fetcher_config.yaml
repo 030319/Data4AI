@@ -1,0 +1,70 @@
+# ============================================================
+# Data-Juicer 验证配置：stock_news_fetcher_mapper
+#
+# 前置依赖：
+#   pip install akshare --upgrade
+#
+# 使用方法：
+#   python tools/process_data.py \
+#     --config stock_news_fetcher_config.yaml
+#
+# 注意：本算子会实时调用东方财富网络接口，需要网络连接。
+#       建议在非交易时段使用，避免接口限流。
+# ============================================================
+
+project_name: stock_news_fetcher_demo
+
+# 输入：每行一个股票代码样本
+dataset_path: /workspace/data-juicer/data_juicer/input-jsonl/stock_news_fetcher_sample.jsonl
+
+# 输出：展开后的新闻记录（一条股票 → 多条新闻）
+export_path:  /workspace/data-juicer/data_juicer/output-jsonl/stock_news_fetcher_output.jsonl
+
+np: 1
+
+# # 外部算子注册（源码集成后可删除）
+# custom_operator_paths:
+#   - ./stock_news_fetcher_mapper.py
+
+# ============================================================
+# 处理流程
+# ============================================================
+process:
+
+  # ----------------------------------------------------------
+  # 场景 1：默认配置
+  #   - symbol_key=text：从 text 字段读取股票代码
+  #   - 每条新闻的 text 字段写入新闻标题
+  #   - 接口调用间隔 0.5 秒，失败时跳过
+  # ----------------------------------------------------------
+  - stock_news_fetcher_mapper:
+      symbol_key: text              # 股票代码字段（data-juicer 主键字段）
+      max_page: 3                   # 最大爬取页数（兼容原始接口）
+      text_output_field: "新闻标题"  # 输出 text 字段内容来源
+      request_interval: 0.5         # API 调用间隔（秒），防止被封
+      skip_on_error: true           # 接口失败时跳过而非抛出异常
+
+# ----------------------------------------------------------
+# 场景 2：使用专用 symbol 字段，text 写入新闻内容全文
+# ----------------------------------------------------------
+# process:
+#   - stock_news_fetcher_mapper:
+#       symbol_key: symbol          # 从 symbol 字段读取股票代码
+#       max_page: 3
+#       text_output_field: "新闻内容"
+#       request_interval: 1.0       # 更保守的请求间隔
+#       skip_on_error: true
+#       extra_fields:               # 仅透传指定字段
+#         - symbol
+#         - name
+#         - industry
+
+# ----------------------------------------------------------
+# 场景 3：严格模式（失败时抛出异常，便于调试）
+# ----------------------------------------------------------
+# process:
+#   - stock_news_fetcher_mapper:
+#       symbol_key: text
+#       max_page: 2
+#       request_interval: 1.0
+#       skip_on_error: false        # 失败时抛出，便于定位问题

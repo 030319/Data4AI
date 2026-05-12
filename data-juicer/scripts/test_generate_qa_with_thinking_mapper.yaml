@@ -1,0 +1,24 @@
+project_name: generate_qa_with_thinking_demo_v20
+
+dataset_path: /workspace/data-juicer/sample_data/generate_qa_with_thinking_mapper.jsonl
+
+export_path: ./outputs/generate_qa_with_thinking/generate_qa_with_thinking_mapper_v20.jsonl
+
+np: 10 
+
+process:
+  - generate_qa_with_thinking_mapper:
+      api_url: "http://10.66.1.112:30000/v1/chat/completions"
+      api_key: "xq_intern"
+      model_name: "MiniMax-M2.7-W8A8"
+      max_chunk_length: 2000
+      min_thinking_length: 5
+      min_answer_length: 3
+      target_qa_count: 10       # 【显式指定】目标生成 6 个 QA
+      text_key: "text"
+      query_key: "query"
+      response_key: "response"
+
+  - text_length_filter:
+      text_key: "query"
+      min_len: 10              # 6个问题拼起来肯定很长，设为10能更好地过滤废数据

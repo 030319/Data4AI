@@ -1,0 +1,9 @@
+project_name: get_curday
+
+dataset_path: /workspace/data-juicer/sample_data/get_curday.jsonl
+export_path: ./outputs/get_curday/get_curday.jsonl
+
+process:
+  - get_curday_mapper:
+      output_key: "curday"        # 默认生成的字段名
+      date_format: "%Y-%m-%d"     # 默认格式 2026-03-03

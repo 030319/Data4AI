@@ -1,0 +1,26 @@
+project_name: generate_qa_from_kg_mapper
+
+dataset_path: /workspace/data-juicer/sample_data/generate_qa_with_thinking_mapper.jsonl
+export_path: ./outputs/test_qa2/generate_qa_with_thinking_mapper.jsonl
+
+process:
+  - generate_qa_from_kg_mapper:
+      text_key: "text"
+      query_key: "query"
+      response_key: "response"
+      graphgen_mode: "aggregated"
+      expand_output: True
+      max_depth: 5
+      max_extra_edges: 20
+      max_tokens: 256
+      expand_method: "max_width"
+      edge_sampling: "random"
+      search_enabled: False
+      quiz_enabled: False
+      # 配置模型API参数
+      synth_model: "MiniMax-M2.7-W8A8"
+      synth_endpoint: "http://10.66.1.112:30000/v1/chat/completions"
+      synth_api_key: "xq_intern"
+      judge_model: "MiniMax-M2.7-W8A8"
+      judge_endpoint: "http://10.66.1.112:30000/v1/chat/completions"
+      judge_api_key: "xq_intern"
